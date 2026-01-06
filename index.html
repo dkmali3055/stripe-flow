@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stripe Payment Integration - Lucky Draw Platform (UK)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * { scroll-behavior: smooth; }
+        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const StripePaymentFlow = () => {
+            const [activeTab, setActiveTab] = useState('flow');
+
+            const tabs = [
+                { id: 'flow', label: '💳 Payment Flow' },
+                { id: 'onboarding', label: '📋 Owner Onboarding' },
+                { id: 'fees', label: '💷 UK Fees & Charges' },
+                { id: 'timeline', label: '⏱️ Settlement Timeline' }
+            ];
+
+            const Arrow = ({ color = '#6366f1' }) => (
+                <div className="flex justify-center my-3">
+                    <svg width="24" height="36" viewBox="0 0 24 36" fill="none">
+                        <path d="M12 0V32M12 32L4 24M12 32L20 24" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                </div>
+            );
+
+            const PaymentFlowDiagram = () => (
+                <div className="p-6">
+                    <h2 className="text-2xl font-bold text-center mb-2 text-gray-800">Payment Flow: User → Owner</h2>
+                    <p className="text-center text-gray-500 mb-8">Lucky Draw Ticket Purchase Journey</p>
+                    
+                    <div className="max-w-3xl mx-auto">
+                        {/* Step 1 - User */}
+                        <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl p-5 text-white shadow-xl transform hover:scale-[1.02] transition-transform">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/20 rounded-full p-3 backdrop-blur">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="bg-white/30 text-xs font-bold px-2 py-1 rounded">STEP 1</span>
+                                        <h3 className="font-bold text-lg">USER</h3>
+                                    </div>
+                                    <p className="text-blue-100 mt-1">Selects lucky draw tickets on your app/website</p>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Views draws</span>
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Selects qty</span>
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Checkout</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <Arrow color="#6366f1" />
+                        
+                        {/* Step 2 - Application */}
+                        <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-2xl p-5 text-white shadow-xl transform hover:scale-[1.02] transition-transform">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/20 rounded-full p-3 backdrop-blur">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="bg-white/30 text-xs font-bold px-2 py-1 rounded">STEP 2</span>
+                                        <h3 className="font-bold text-lg">YOUR APPLICATION</h3>
+                                    </div>
+                                    <p className="text-indigo-100 mt-1">Initiates Stripe Checkout / Payment Intent</p>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Creates session</span>
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Sends amount</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <Arrow color="#8b5cf6" />
+                        
+                        {/* Step 3 - Stripe */}
+                        <div className="bg-gradient-to-r from-purple-600 to-purple-700 rounded-2xl p-5 text-white shadow-xl border-4 border-purple-300 transform hover:scale-[1.02] transition-transform">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/20 rounded-full p-3 backdrop-blur">
+                                    <svg className="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.591-7.305z"/>
+                                    </svg>
+                                </div>
+                                <div className="flex-1">
+                                    <div className="flex items-center gap-2">
+                                        <span className="bg-white/30 text-xs font-bold px-2 py-1 rounded">STEP 3</span>
+                                        <h3 className="font-bold text-lg">STRIPE PAYMENT GATEWAY</h3>
+                                    </div>
+                                    <p className="text-purple-100 mt-1">Secure payment processing (PCI DSS Compliant)</p>
+                                    <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
+                                        <div className="bg-white/10 rounded px-2 py-1">✓ Card validation</div>
+                                        <div className="bg-white/10 rounded px-2 py-1">✓ Fraud detection</div>
+                                        <div className="bg-white/10 rounded px-2 py-1">✓ 3D Secure (SCA)</div>
+                                        <div className="bg-white/10 rounded px-2 py-1">✓ Processing</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <Arrow color="#a855f7" />
+                        
+                        {/* Step 4 - Bank */}
+                        <div className="bg-gradient-to-r from-violet-500 to-violet-600 rounded-2xl p-5 text-white shadow-xl transform hover:scale-[1.02] transition-transform">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/20 rounded-full p-3 backdrop-blur">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="bg-white/30 text-xs font-bold px-2 py-1 rounded">STEP 4</span>
+                                        <h3 className="font-bold text-lg">USER'S BANK / CARD ISSUER</h3>
+                                    </div>
+                                    <p className="text-violet-100 mt-1">Authorizes and processes the charge</p>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Deducts amount</span>
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Sends confirmation</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <Arrow color="#c084fc" />
+                        
+                        {/* Step 5 - Confirmation */}
+                        <div className="bg-gradient-to-r from-fuchsia-500 to-fuchsia-600 rounded-2xl p-5 text-white shadow-xl transform hover:scale-[1.02] transition-transform">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/20 rounded-full p-3 backdrop-blur">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="bg-white/30 text-xs font-bold px-2 py-1 rounded">STEP 5</span>
+                                        <h3 className="font-bold text-lg">PAYMENT CONFIRMED</h3>
+                                    </div>
+                                    <p className="text-fuchsia-100 mt-1">Webhook notification sent to your app</p>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Ticket issued</span>
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Entry recorded</span>
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Email sent</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <Arrow color="#d946ef" />
+                        
+                        {/* Step 6 - Stripe Balance */}
+                        <div className="bg-gradient-to-r from-pink-500 to-pink-600 rounded-2xl p-5 text-white shadow-xl transform hover:scale-[1.02] transition-transform">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/20 rounded-full p-3 backdrop-blur">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="bg-white/30 text-xs font-bold px-2 py-1 rounded">STEP 6</span>
+                                        <h3 className="font-bold text-lg">STRIPE BALANCE (HOLDING)</h3>
+                                    </div>
+                                    <p className="text-pink-100 mt-1">Funds held in Stripe account (minus fees)</p>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Batch accumulates</span>
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Ready for payout</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <Arrow color="#ec4899" />
+                        
+                        {/* Step 7 - Owner Bank */}
+                        <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl p-5 text-white shadow-xl border-4 border-green-300 transform hover:scale-[1.02] transition-transform">
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/20 rounded-full p-3 backdrop-blur">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="bg-white/30 text-xs font-bold px-2 py-1 rounded">STEP 7</span>
+                                        <h3 className="font-bold text-lg">OWNER'S UK BANK ACCOUNT</h3>
+                                    </div>
+                                    <p className="text-green-100 mt-1">Batch payout received (typically 3-7 business days)</p>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Net amount</span>
+                                        <span className="bg-white/10 text-xs px-2 py-1 rounded">Auto scheduled</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {/* Summary card */}
+                    <div className="max-w-3xl mx-auto mt-8 bg-gray-800 rounded-2xl p-6 text-white">
+                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                            <span>📊</span> Quick Summary
+                        </h3>
+                        <div className="grid md:grid-cols-3 gap-4 text-center">
+                            <div className="bg-white/10 rounded-xl p-4">
+                                <p className="text-3xl font-bold text-green-400">~2 sec</p>
+                                <p className="text-gray-400 text-sm">Payment Processing</p>
+                            </div>
+                            <div className="bg-white/10 rounded-xl p-4">
+                                <p className="text-3xl font-bold text-blue-400">1.5%+20p</p>
+                                <p className="text-gray-400 text-sm">Fee (UK Cards)</p>
+                            </div>
+                            <div className="bg-white/10 rounded-xl p-4">
+                                <p className="text-3xl font-bold text-purple-400">3-7 days</p>
+                                <p className="text-gray-400 text-sm">Payout to Bank</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const OnboardingSteps = () => (
+                <div className="p-6">
+                    <h2 className="text-2xl font-bold text-center mb-2 text-gray-800">Owner Onboarding Process</h2>
+                    <p className="text-center text-gray-500 mb-8">What the platform owner needs to do to start accepting payments</p>
+                    
+                    <div className="max-w-3xl mx-auto space-y-4">
+                        {[
+                            {
+                                step: 1,
+                                title: "Create Stripe Account",
+                                desc: "Sign up at stripe.com/gb",
+                                details: ["Email verification", "Basic business info", "Takes ~5 minutes"],
+                                color: "bg-blue-500",
+                                bgColor: "bg-blue-50",
+                                borderColor: "border-blue-500"
+                            },
+                            {
+                                step: 2,
+                                title: "Business Verification",
+                                desc: "Provide business & identity documents",
+                                details: ["Company registration number (if Ltd)", "Director's ID (passport/driving licence)", "Proof of address", "Bank account details (UK sort code & account)"],
+                                color: "bg-indigo-500",
+                                bgColor: "bg-indigo-50",
+                                borderColor: "border-indigo-500"
+                            },
+                            {
+                                step: 3,
+                                title: "Configure Account",
+                                desc: "Set up payment preferences",
+                                details: ["Choose payout schedule (daily/weekly/monthly)", "Set up statement descriptor", "Configure notification emails", "Enable required payment methods"],
+                                color: "bg-purple-500",
+                                bgColor: "bg-purple-50",
+                                borderColor: "border-purple-500"
+                            },
+                            {
+                                step: 4,
+                                title: "Get API Keys",
+                                desc: "Retrieve keys for integration",
+                                details: ["Publishable key (frontend)", "Secret key (backend - keep secure!)", "Webhook signing secret", "Test mode keys for development"],
+                                color: "bg-violet-500",
+                                bgColor: "bg-violet-50",
+                                borderColor: "border-violet-500"
+                            },
+                            {
+                                step: 5,
+                                title: "Integrate & Test",
+                                desc: "Connect to your application",
+                                details: ["Integrate Stripe SDK/API", "Test with Stripe test cards", "Verify webhook handling", "Test complete purchase flow"],
+                                color: "bg-fuchsia-500",
+                                bgColor: "bg-fuchsia-50",
+                                borderColor: "border-fuchsia-500"
+                            },
+                            {
+                                step: 6,
+                                title: "Go Live! 🎉",
+                                desc: "Switch to production",
+                                details: ["Replace test keys with live keys", "Final verification complete", "Start accepting real payments!"],
+                                color: "bg-green-500",
+                                bgColor: "bg-green-50",
+                                borderColor: "border-green-500"
+                            }
+                        ].map((item) => (
+                            <div key={item.step} className={`${item.bgColor} border-l-4 ${item.borderColor} rounded-r-xl p-4 shadow-md hover:shadow-lg transition-shadow`}>
+                                <div className="flex items-start gap-4">
+                                    <div className={`${item.color} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold flex-shrink-0 shadow`}>
+                                        {item.step}
+                                    </div>
+                                    <div className="flex-1">
+                                        <h3 className="font-bold text-gray-800">{item.title}</h3>
+                                        <p className="text-gray-600 text-sm mb-2">{item.desc}</p>
+                                        <ul className="text-sm text-gray-500 space-y-1">
+                                            {item.details.map((d, i) => (
+                                                <li key={i} className="flex items-center gap-2">
+                                                    <span className="text-gray-400">•</span> {d}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    
+                    <div className="mt-8 bg-amber-50 border border-amber-300 rounded-xl p-5 max-w-3xl mx-auto shadow">
+                        <h4 className="font-bold text-amber-800 flex items-center gap-2 text-lg">
+                            <span>⚠️</span> Important: UK Lucky Draw Regulations
+                        </h4>
+                        <p className="text-amber-700 text-sm mt-3 leading-relaxed">
+                            In the UK, prize draws must be structured correctly to avoid being classified as <strong>illegal lotteries</strong>. 
+                            To stay compliant, your lucky draw should have either:
+                        </p>
+                        <ul className="mt-3 space-y-2 text-amber-700 text-sm">
+                            <li className="flex items-start gap-2">
+                                <span className="text-green-600 font-bold">✓</span>
+                                <span><strong>Free entry route</strong> - Allow people to enter without payment (e.g., postal entry)</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <span className="text-green-600 font-bold">✓</span>
+                                <span><strong>Skill-based element</strong> - Require a question/skill to enter (prize competition)</span>
+                            </li>
+                        </ul>
+                        <p className="text-amber-600 text-xs mt-4">
+                            👉 Consult the <strong>Gambling Commission guidelines</strong> or seek legal advice before launching.
+                        </p>
+                    </div>
+                </div>
+            );
+
+            const FeesBreakdown = () => (
+                <div className="p-6">
+                    <h2 className="text-2xl font-bold text-center mb-2 text-gray-800">UK Stripe Fees & Charges</h2>
+                    <p className="text-center text-gray-500 mb-8">What the owner pays per transaction</p>
+                    
+                    <div className="max-w-4xl mx-auto">
+                        {/* Main fees table */}
+                        <div className="bg-white rounded-2xl shadow-xl overflow-hidden mb-6">
+                            <div className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-5">
+                                <h3 className="font-bold text-xl">💳 Transaction Fees (Per Payment)</h3>
+                                <p className="text-purple-200 text-sm mt-1">Automatically deducted from each transaction</p>
+                            </div>
+                            <div className="divide-y">
+                                <div className="p-5 flex justify-between items-center hover:bg-purple-50 transition-colors">
+                                    <div>
+                                        <p className="font-semibold text-gray-800 text-lg">UK Cards (Domestic)</p>
+                                        <p className="text-sm text-gray-500">Visa, Mastercard, Amex issued in UK</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="font-bold text-purple-600 text-2xl">1.5% + 20p</p>
+                                        <p className="text-xs text-gray-400">Most common</p>
+                                    </div>
+                                </div>
+                                <div className="p-5 flex justify-between items-center hover:bg-purple-50 transition-colors">
+                                    <div>
+                                        <p className="font-semibold text-gray-800 text-lg">European Cards (EEA)</p>
+                                        <p className="text-sm text-gray-500">Cards from EU/EEA countries</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="font-bold text-purple-600 text-2xl">2.5% + 20p</p>
+                                    </div>
+                                </div>
+                                <div className="p-5 flex justify-between items-center hover:bg-purple-50 transition-colors">
+                                    <div>
+                                        <p className="font-semibold text-gray-800 text-lg">International Cards</p>
+                                        <p className="text-sm text-gray-500">Cards from outside Europe (US, Asia, etc.)</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="font-bold text-purple-600 text-2xl">3.25% + 20p</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Other fees */}
+                        <div className="grid md:grid-cols-2 gap-6 mb-6">
+                            <div className="bg-green-50 rounded-2xl p-6 border border-green-200 shadow">
+                                <h4 className="font-bold text-green-800 mb-4 text-lg flex items-center gap-2">
+                                    <span>✅</span> No Fees For
+                                </h4>
+                                <ul className="space-y-3 text-green-700">
+                                    <li className="flex items-center gap-3">
+                                        <span className="bg-green-200 rounded-full p-1">✓</span>
+                                        Account setup
+                                    </li>
+                                    <li className="flex items-center gap-3">
+                                        <span className="bg-green-200 rounded-full p-1">✓</span>
+                                        Monthly fees
+                                    </li>
+                                    <li className="flex items-center gap-3">
+                                        <span className="bg-green-200 rounded-full p-1">✓</span>
+                                        Payouts to UK bank
+                                    </li>
+                                    <li className="flex items-center gap-3">
+                                        <span className="bg-green-200 rounded-full p-1">✓</span>
+                                        Failed payment attempts
+                                    </li>
+                                    <li className="flex items-center gap-3">
+                                        <span className="bg-green-200 rounded-full p-1">✓</span>
+                                        PCI compliance
+                                    </li>
+                                    <li className="flex items-center gap-3">
+                                        <span className="bg-green-200 rounded-full p-1">✓</span>
+                                        Dashboard access
+                                    </li>
+                                </ul>
+                            </div>
+                            <div className="bg-red-50 rounded-2xl p-6 border border-red-200 shadow">
+                                <h4 className="font-bold text-red-800 mb-4 text-lg flex items-center gap-2">
+                                    <span>⚠️</span> Additional Fees
+                                </h4>
+                                <ul className="space-y-3 text-red-700">
+                                    <li className="flex items-center justify-between">
+                                        <span>Disputes/Chargebacks</span>
+                                        <span className="font-bold bg-red-100 px-2 py-1 rounded">£15</span>
+                                    </li>
+                                    <li className="flex items-center justify-between">
+                                        <span>Currency conversion</span>
+                                        <span className="font-bold bg-red-100 px-2 py-1 rounded">2%</span>
+                                    </li>
+                                    <li className="flex items-center justify-between">
+                                        <span>Instant payouts</span>
+                                        <span className="font-bold bg-red-100 px-2 py-1 rounded">1% (min 30p)</span>
+                                    </li>
+                                    <li className="flex items-center justify-between">
+                                        <span>Radar (advanced fraud)</span>
+                                        <span className="font-bold bg-red-100 px-2 py-1 rounded">£0.02/txn</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        {/* Example calculation */}
+                        <div className="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 rounded-2xl p-6 text-white shadow-xl">
+                            <h4 className="font-bold text-xl mb-4 flex items-center gap-2">
+                                <span>💰</span> Example Calculation
+                            </h4>
+                            <div className="bg-white/10 backdrop-blur rounded-xl p-5">
+                                <p className="mb-4 text-lg">User buys <strong>5 lucky draw tickets @ £10 each</strong></p>
+                                <div className="space-y-3">
+                                    <div className="flex justify-between items-center text-lg">
+                                        <span>Gross Amount:</span>
+                                        <span className="font-bold">£50.00</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-indigo-200">
+                                        <span>Stripe Fee (1.5% × £50):</span>
+                                        <span>- £0.75</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-indigo-200">
+                                        <span>Fixed Fee:</span>
+                                        <span>- £0.20</span>
+                                    </div>
+                                    <hr className="border-white/30 my-2" />
+                                    <div className="flex justify-between items-center text-xl">
+                                        <span className="font-semibold">Owner Receives:</span>
+                                        <span className="font-bold text-green-300 text-2xl">£49.05</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p className="text-indigo-200 text-sm mt-4 flex items-center gap-2">
+                                <span>ℹ️</span> Assuming UK card. Fees vary based on card origin.
+                            </p>
+                        </div>
+
+                        {/* Volume discount note */}
+                        <div className="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-4 shadow">
+                            <h4 className="font-bold text-blue-800 flex items-center gap-2">
+                                <span>💡</span> Volume Discounts Available
+                            </h4>
+                            <p className="text-blue-700 text-sm mt-2">
+                                Processing over £50,000/month? Contact Stripe for custom enterprise pricing with lower rates.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const SettlementTimeline = () => (
+                <div className="p-6">
+                    <h2 className="text-2xl font-bold text-center mb-2 text-gray-800">Payout & Settlement Timeline</h2>
+                    <p className="text-center text-gray-500 mb-8">When the owner receives money in their bank</p>
+                    
+                    <div className="max-w-4xl mx-auto">
+                        {/* Timeline visual */}
+                        <div className="relative pl-4">
+                            <div className="absolute left-8 top-4 bottom-4 w-1 bg-gradient-to-b from-purple-500 via-pink-500 to-green-500 rounded-full"></div>
+                            
+                            {[
+                                { day: "Day 0", time: "Instant", title: "Payment Made", desc: "User purchases tickets. Payment processed in ~2 seconds.", icon: "💳", color: "purple" },
+                                { day: "Day 0", time: "Instant", title: "Funds in Stripe Balance", desc: "Amount (minus fees) appears in Stripe dashboard as 'pending'.", icon: "⏳", color: "indigo" },
+                                { day: "Day 1-2", time: "", title: "Clearing Period", desc: "Stripe holds funds for fraud protection & verification.", icon: "🔒", color: "violet" },
+                                { day: "Day 2-3", time: "", title: "Payout Initiated", desc: "Stripe automatically initiates bank transfer (based on your schedule).", icon: "🚀", color: "fuchsia" },
+                                { day: "Day 3-5", time: "", title: "Bank Processing", desc: "UK Faster Payments or BACS processes the transfer.", icon: "🏦", color: "pink" },
+                                { day: "Day 7", time: "Typical", title: "Funds Available! ✨", desc: "Money arrives in owner's UK bank account!", icon: "✅", color: "green" }
+                            ].map((item, idx) => (
+                                <div key={idx} className="relative pl-16 pb-6">
+                                    <div className={`absolute left-5 w-8 h-8 bg-${item.color}-500 rounded-full flex items-center justify-center text-white text-lg z-10 shadow-lg`}>
+                                        {item.icon}
+                                    </div>
+                                    <div className="bg-white rounded-xl p-4 shadow-md border border-gray-100 hover:shadow-lg transition-shadow ml-4">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <span className={`bg-${item.color}-100 text-${item.color}-700 text-xs font-bold px-2 py-1 rounded`}>{item.day}</span>
+                                            {item.time && <span className="text-gray-400 text-xs">{item.time}</span>}
+                                        </div>
+                                        <h4 className="font-bold text-gray-800">{item.title}</h4>
+                                        <p className="text-gray-600 text-sm mt-1">{item.desc}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Payout options */}
+                        <div className="mt-8">
+                            <h3 className="text-lg font-bold text-gray-800 mb-4 text-center">Choose Your Payout Schedule</h3>
+                            <div className="grid md:grid-cols-3 gap-4">
+                                <div className="bg-blue-50 rounded-xl p-5 border-2 border-blue-200 text-center hover:border-blue-400 transition-colors cursor-pointer">
+                                    <div className="text-3xl mb-2">📅</div>
+                                    <h4 className="font-bold text-blue-800">Daily Payouts</h4>
+                                    <p className="text-blue-600 text-sm mt-2">Automatic daily transfers of available balance</p>
+                                    <span className="inline-block mt-3 bg-blue-200 text-blue-800 text-xs px-3 py-1 rounded-full">Most Popular</span>
+                                </div>
+                                <div className="bg-purple-50 rounded-xl p-5 border-2 border-purple-200 text-center hover:border-purple-400 transition-colors cursor-pointer">
+                                    <div className="text-3xl mb-2">📆</div>
+                                    <h4 className="font-bold text-purple-800">Weekly Payouts</h4>
+                                    <p className="text-purple-600 text-sm mt-2">Once per week on your chosen day</p>
+                                    <span className="inline-block mt-3 bg-purple-200 text-purple-800 text-xs px-3 py-1 rounded-full">Cash Flow Planning</span>
+                                </div>
+                                <div className="bg-pink-50 rounded-xl p-5 border-2 border-pink-200 text-center hover:border-pink-400 transition-colors cursor-pointer">
+                                    <div className="text-3xl mb-2">🗓️</div>
+                                    <h4 className="font-bold text-pink-800">Monthly Payouts</h4>
+                                    <p className="text-pink-600 text-sm mt-2">Once per month on your chosen date</p>
+                                    <span className="inline-block mt-3 bg-pink-200 text-pink-800 text-xs px-3 py-1 rounded-full">Easy Accounting</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-6 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-xl p-5 shadow">
+                            <h4 className="font-bold text-amber-800 flex items-center gap-2 text-lg">
+                                <span>⚡</span> Need Faster Payouts?
+                            </h4>
+                            <p className="text-amber-700 mt-2">
+                                <strong>Instant Payouts</strong> are available for <strong>1% fee</strong> (min 30p) — funds arrive in minutes, 24/7. 
+                                Useful for urgent cash needs but adds extra cost.
+                            </p>
+                        </div>
+
+                        {/* New accounts note */}
+                        <div className="mt-4 bg-gray-100 rounded-xl p-4">
+                            <p className="text-gray-600 text-sm flex items-start gap-2">
+                                <span>ℹ️</span>
+                                <span><strong>Note:</strong> New Stripe accounts may have a 7-14 day initial payout delay while Stripe verifies the business. After verification, standard 2-7 day payouts apply.</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen bg-gray-100">
+                    {/* Header */}
+                    <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 text-white p-6 shadow-lg">
+                        <div className="max-w-5xl mx-auto">
+                            <div className="flex items-center gap-3">
+                                <svg className="w-10 h-10" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.591-7.305z"/>
+                                </svg>
+                                <div>
+                                    <h1 className="text-3xl font-bold">Stripe Payment Integration</h1>
+                                    <p className="text-purple-200 mt-1">Lucky Draw Ticketing Platform • United Kingdom 🇬🇧</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Tabs */}
+                    <div className="bg-white shadow-md sticky top-0 z-20">
+                        <div className="max-w-5xl mx-auto flex overflow-x-auto">
+                            {tabs.map((tab) => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`px-6 py-4 font-medium whitespace-nowrap border-b-3 transition-all ${
+                                        activeTab === tab.id
+                                            ? 'border-b-4 border-purple-600 text-purple-600 bg-purple-50'
+                                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="max-w-5xl mx-auto py-6">
+                        <div className="bg-white rounded-2xl shadow-lg min-h-[600px]">
+                            {activeTab === 'flow' && <PaymentFlowDiagram />}
+                            {activeTab === 'onboarding' && <OnboardingSteps />}
+                            {activeTab === 'fees' && <FeesBreakdown />}
+                            {activeTab === 'timeline' && <SettlementTimeline />}
+                        </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="bg-gray-800 text-gray-400 p-6 text-center">
+                        <p className="text-sm">Fees are indicative and based on Stripe UK standard pricing (January 2025).</p>
+                        <p className="text-xs mt-2">Verify current rates at <a href="https://stripe.com/gb/pricing" target="_blank" className="text-purple-400 hover:underline">stripe.com/gb/pricing</a></p>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<StripePaymentFlow />, document.getElementById('root'));
+    </script>
+</body>
+</html>
